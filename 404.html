@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e4e6ef">
+<title>404 · Tone Generator</title>
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+:root{--bg:#e4e6ef;--dark:#2f3446;--txt:#3a3f52;--hi:#fff;--sh:#b6bacb;--red:#d14b4b}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);font-family:-apple-system,"Segoe UI","Noto Sans KR",sans-serif;color:var(--txt);
+  height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px;overflow:hidden}
+.card{width:100%;max-width:420px;border-radius:24px;padding:26px;text-align:center;
+  box-shadow:6px 6px 14px var(--sh),-6px -6px 14px var(--hi)}
+canvas{width:100%;height:110px;display:block;border-radius:16px;box-shadow:inset 3px 3px 7px var(--sh),inset -3px -3px 7px var(--hi)}
+h1{font-size:56px;margin:22px 0 6px;letter-spacing:2px}
+h1 small{font-size:22px;font-weight:600}
+a{display:block;margin-top:22px;height:58px;line-height:58px;border-radius:18px;text-decoration:none;color:var(--dark);font-weight:600;font-size:18px;
+  box-shadow:4px 4px 9px var(--sh),-4px -4px 9px var(--hi)}
+a:active{box-shadow:inset 3px 3px 7px var(--sh),inset -3px -3px 7px var(--hi)}
+</style>
+</head>
+<body>
+<div class="card">
+  <canvas id="cv"></canvas>
+  <h1>404<small> Hz</small></h1>
+  <a href="/">돌아가기</a>
+</div>
+<script>
+const cv=document.getElementById('cv'),g=cv.getContext('2d');let t=0;
+function draw(){
+  const d=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+  if(cv.width!==Math.round(w*d)){cv.width=Math.round(w*d);cv.height=Math.round(h*d)}
+  g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,w,h);
+  g.strokeStyle='#d14b4b';g.lineWidth=2;g.beginPath();
+  for(let x=0;x<=w;x+=2){
+    const k=x/w,amp=Math.sin(k*Math.PI)*h*0.38;
+    const y=h/2+Math.sin(k*26+t)*amp*(Math.random()<.04?1.6:1);
+    x?g.lineTo(x,y):g.moveTo(x,y)}
+  g.stroke();t+=.08;requestAnimationFrame(draw)}
+draw();
+</script>
+</body>
+</html>

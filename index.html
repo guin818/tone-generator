@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e4e6ef">
+<title>Tone Generator</title>
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{--bg:#e4e6ef;--dark:#2f3446;--txt:#3a3f52;--hi:#fff;--sh:#b6bacb;--red:#d14b4b;--green:#2e8b57}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{overflow-x:hidden}
+body{background:var(--bg);font-family:-apple-system,"Segoe UI","Noto Sans KR",sans-serif;color:var(--txt);
+  min-height:100dvh;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));
+  touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.app{width:100%;max-width:460px;margin:0 auto;display:flex;flex-direction:column;gap:16px}
+.card{background:var(--bg);border-radius:22px;padding:18px;box-shadow:6px 6px 14px var(--sh),-6px -6px 14px var(--hi)}
+.inset{box-shadow:inset 3px 3px 7px var(--sh),inset -3px -3px 7px var(--hi)}
+.raised{box-shadow:4px 4px 9px var(--sh),-4px -4px 9px var(--hi)}
+button{font-family:inherit;color:inherit;border:none;background:var(--bg);cursor:pointer}
+button:active{box-shadow:inset 3px 3px 7px var(--sh),inset -3px -3px 7px var(--hi)!important}
+
+/* 헤더 */
+.head{display:flex;align-items:center;justify-content:space-between}
+.head h1{font-size:18px;font-weight:700}
+.vis{display:flex;align-items:center;gap:8px;font-size:14px}
+.toggle{position:relative;width:48px;height:26px;border-radius:13px}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#aab0c2;transition:.2s}
+.toggle.on::after{left:25px;background:var(--dark)}
+
+canvas{width:100%;height:90px;display:block;border-radius:14px;margin-top:12px}
+
+/* 주파수 */
+.freqrow{display:grid;grid-template-columns:52px 1fr 52px;gap:10px;align-items:center}
+.round{width:52px;height:52px;border-radius:50%;font-size:26px;line-height:1}
+.numbox{display:flex;align-items:baseline;justify-content:center;gap:6px;height:64px;border-radius:16px;padding:0 12px;min-width:0}
+.numbox input{width:100%;min-width:0;border:none;background:none;outline:none;text-align:right;
+  font-size:clamp(26px,8vw,34px);font-weight:600;color:var(--txt);font-family:inherit;line-height:64px}
+.numbox input::-webkit-outer-spin-button,.numbox input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.numbox input{-moz-appearance:textfield}
+.numbox span{font-size:18px;flex:none}
+
+/* 슬라이더 공통 */
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent;outline:none;touch-action:pan-y}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;
+  background:linear-gradient(90deg,var(--dark) var(--p,50%),#c9ccd8 var(--p,50%))}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:#c9ccd8}
+input[type=range]::-moz-range-progress{height:8px;border-radius:4px;background:var(--dark)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;margin-top:-11px;border-radius:50%;
+  background:var(--bg);box-shadow:2px 2px 6px var(--sh),-2px -2px 6px var(--hi),0 0 0 1px #d5d8e2}
+input[type=range]::-moz-range-thumb{width:30px;height:30px;border:none;border-radius:50%;background:var(--bg);
+  box-shadow:2px 2px 6px var(--sh),-2px -2px 6px var(--hi)}
+.sl{margin-top:14px;padding:0 4px}
+.labels{display:flex;justify-content:space-between;font-size:12px;opacity:.7;padding:0 2px}
+
+/* 프리셋 */
+.presets{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.presets button{height:38px;border-radius:12px;font-size:13px}
+
+/* 파형 */
+.label{font-size:13px;opacity:.7;margin-bottom:10px}
+.waves{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.waves button{height:62px;border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11px}
+.waves svg{width:28px;height:22px}
+.waves button.on{box-shadow:inset 3px 3px 7px var(--sh),inset -3px -3px 7px var(--hi);color:var(--dark);font-weight:700}
+
+/* 볼륨 */
+.volrow{display:grid;grid-template-columns:22px 1fr 42px;gap:10px;align-items:center;margin-top:16px}
+.volrow svg{width:22px;height:22px}
+.volrow b{font-size:13px;font-weight:500;text-align:right}
+
+/* 재생 버튼 */
+.play{width:100%;height:64px;border-radius:20px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:20px;font-weight:600}
+.play svg{width:22px;height:22px}
+.play.playing{color:var(--red)}
+.hint{font-size:12px;opacity:.55;text-align:center;line-height:1.5}
+
+@media (min-width:600px){ body{padding-top:40px} canvas{height:120px} }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <div class="card">
+    <div class="head">
+      <h1>Tone Generator</h1>
+      <div class="vis">Visual <div class="toggle inset on" id="vis"></div></div>
+    </div>
+    <canvas id="cv" class="inset"></canvas>
+  </div>
+
+  <div class="card">
+    <div class="freqrow">
+      <button class="round raised" id="minus">−</button>
+      <div class="numbox inset"><input id="num" type="number" inputmode="numeric" min="1" max="22000"><span>Hz</span></div>
+      <button class="round raised" id="plus">+</button>
+    </div>
+    <div class="sl"><input type="range" id="slider" min="0" max="1000" step="0.1"></div>
+    <div class="labels"><span>1Hz</span><span>50</span><span>440</span><span>2k</span><span>22kHz</span></div>
+    <div class="presets" id="presets">
+      <button class="raised" data-f="100">100</button>
+      <button class="raised" data-f="440">440</button>
+      <button class="raised" data-f="1000">1k</button>
+      <button class="raised" data-f="15000">15k</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="label">파형</div>
+    <div class="waves" id="waves"></div>
+    <div class="volrow">
+      <svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="#2f3446"/><path d="M16 9a4 4 0 0 1 0 6" stroke="#2f3446" stroke-width="2" fill="none" stroke-linecap="round"/></svg>
+      <input type="range" id="vol" min="0" max="100" value="40">
+      <b id="volTxt">40%</b>
+    </div>
+  </div>
+
+  <button class="play raised" id="play"><svg viewBox="0 0 24 24" id="playIcon"></svg><span id="playTxt">Play Tone</span></button>
+  <p class="hint">−/+ 버튼을 길게 누르면 빠르게 변해요 · 고주파는 볼륨을 낮게 시작하세요</p>
+</div>
+
+<script>
+const MIN=1,MAX=22000;
+const $=id=>document.getElementById(id);
+const slider=$('slider'),num=$('num'),vol=$('vol'),cv=$('cv'),visEl=$('vis');
+const WAVES=['sine','square','sawtooth','triangle'];
+const NAMES=['Sine','Square','Saw','Triangle'];
+const LOUD=[1,0.45,0.5,0.9];
+const ICONS=['M2 12 C7 0,11 0,14 12 S21 24,26 12','M2 18 V6 H14 V18 H26 V6','M2 18 L14 6 V18 L26 6 V18','M2 12 L8 4 L20 20 L26 12'];
+let freq=440,wave=0,ctx,osc,gain,an,playing=false,visOn=true;
+
+const toPos=f=>Math.log(f/MIN)/Math.log(MAX/MIN)*1000;
+const toFreq=p=>MIN*Math.pow(MAX/MIN,p/1000);
+const fill=el=>el.style.setProperty('--p',(el.value-el.min)/(el.max-el.min)*100+'%');
+
+// 파형 버튼 생성
+WAVES.forEach((w,i)=>{
+  const b=document.createElement('button');b.className='raised'+(i===0?' on':'');
+  b.innerHTML=`<svg viewBox="0 0 28 24"><path d="${ICONS[i]}" fill="none" stroke="#2f3446" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>${NAMES[i]}`;
+  b.onclick=()=>{
+    wave=i;[...$('waves').children].forEach((c,j)=>c.classList.toggle('on',j===i));
+    if(osc){osc.type=WAVES[i];ramp(level())}
+  };
+  $('waves').appendChild(b);
+});
+
+function setFreq(f,from){
+  f=Math.round(Math.min(MAX,Math.max(MIN,f||MIN)));
+  freq=f;
+  if(from!=='num')num.value=f;
+  if(from!=='slider')slider.value=toPos(f);
+  fill(slider);
+  if(osc)osc.frequency.setTargetAtTime(f,ctx.currentTime,0.015);
+}
+slider.addEventListener('input',()=>setFreq(toFreq(+slider.value),'slider'));
+num.addEventListener('input',()=>{if(num.value!=='')setFreq(+num.value,'num')});
+num.addEventListener('blur',()=>setFreq(+num.value));
+num.addEventListener('keydown',e=>{if(e.key==='Enter')num.blur()});
+$('presets').onclick=e=>{if(e.target.dataset.f)setFreq(+e.target.dataset.f)};
+
+// 길게 누르면 가속
+function holdBtn(el,dir){
+  let timer,count;
+  const step=()=>{count++;setFreq(freq+dir*(count>40?100:count>15?10:1))};
+  el.addEventListener('pointerdown',e=>{e.preventDefault();count=0;step();clearInterval(timer);timer=setInterval(step,70)});
+  ['pointerup','pointerleave','pointercancel'].forEach(ev=>el.addEventListener(ev,()=>clearInterval(timer)));
+  el.addEventListener('contextmenu',e=>e.preventDefault());
+}
+holdBtn($('minus'),-1);holdBtn($('plus'),1);
+
+// 오디오
+const level=()=>Math.pow(vol.value/100,2)*0.6*LOUD[wave];
+function ramp(v){const t=ctx.currentTime;gain.gain.cancelScheduledValues(t);gain.gain.setValueAtTime(gain.gain.value,t);gain.gain.linearRampToValueAtTime(v,t+0.03)}
+function start(){
+  if(!ctx){
+    ctx=new(window.AudioContext||window.webkitAudioContext)();
+    gain=ctx.createGain();gain.gain.value=0;
+    an=ctx.createAnalyser();an.fftSize=2048;
+    gain.connect(an);an.connect(ctx.destination);
+  }
+  ctx.resume();
+  osc=ctx.createOscillator();osc.type=WAVES[wave];osc.frequency.value=freq;
+  osc.connect(gain);osc.start();ramp(level());
+  playing=true;renderPlay();
+}
+function stop(){
+  ramp(0);const o=osc;o.stop(ctx.currentTime+0.05);o.onended=()=>o.disconnect();
+  osc=null;playing=false;renderPlay();
+}
+function renderPlay(){
+  $('playIcon').innerHTML=playing
+    ?'<rect x="5" y="4" width="5" height="16" rx="1" fill="#d14b4b"/><rect x="14" y="4" width="5" height="16" rx="1" fill="#d14b4b"/>'
+    :'<path d="M6 3l15 9-15 9z" fill="#2e8b57"/>';
+  $('playTxt').textContent=playing?'Stop':'Play Tone';
+  $('play').classList.toggle('playing',playing);
+}
+$('play').onclick=()=>playing?stop():start();
+vol.addEventListener('input',()=>{fill(vol);$('volTxt').textContent=vol.value+'%';if(playing)ramp(level())});
+visEl.onclick=()=>{visOn=!visOn;visEl.classList.toggle('on',visOn)};
+
+// PC 키보드
+document.addEventListener('keydown',e=>{
+  if(e.target===num)return;
+  if(e.code==='Space'){e.preventDefault();playing?stop():start()}
+  if(e.key==='ArrowRight')setFreq(freq+1);
+  if(e.key==='ArrowLeft')setFreq(freq-1);
+});
+
+// 비주얼라이저
+const g=cv.getContext('2d');let buf;
+function draw(){
+  const dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;
+  if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}
+  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+  g.strokeStyle='#d14b4b';g.lineWidth=2;g.beginPath();
+  if(playing&&visOn&&an){
+    buf=buf||new Float32Array(an.fftSize);an.getFloatTimeDomainData(buf);
+    const n=512;
+    for(let i=0;i<n;i++){const x=i/(n-1)*w,y=h/2-buf[i]*h*0.85;i?g.lineTo(x,y):g.moveTo(x,y)}
+  }else{g.moveTo(12,h/2);g.lineTo(w-12,h/2)}
+  g.stroke();requestAnimationFrame(draw);
+}
+
+fill(vol);renderPlay();setFreq(440);draw();
+</script>
+</body>
+</html>
